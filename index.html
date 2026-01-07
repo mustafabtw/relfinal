@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Law Final Exam Simulator | Mustafa</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* TEMA AYARLARI */
+        :root {
+            --bg-color: #ffffff;
+            --primary: #000000;
+            --primary-dark: #333333;
+            --text-dark: #000000;
+            --text-light: #666666;
+            --card-bg: #ffffff;
+            --border-color: #000000;
+            --success-bg: #2e7d32; /* Koyu Yeşil */
+            --success-text: #ffffff;
+            --error-bg: #c62828; /* Koyu Kırmızı */
+            --error-text: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            padding: 40px 20px;
+        }
+
+        header { text-align: center; margin-bottom: 50px; }
+        h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.02em; }
+        p.subtitle { font-size: 1.1rem; color: var(--text-light); }
+
+        /* GRID MENU */
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .exam-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 0; /* Keskin köşe */
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 140px;
+        }
+        .exam-card:hover { background-color: #f0f0f0; }
+        .exam-card h3 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+        .exam-card span {
+            margin-top: 8px; font-size: 0.875rem; background: #e0e0e0;
+            padding: 4px 12px; border: 1px solid var(--border-color); font-weight: 600;
+        }
+
+        /* QUIZ ALANI */
+        #quiz-interface {
+            display: none;
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 0;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: 600; }
+        .progress-bar { width: 100%; height: 10px; background: #e0e0e0; border: 1px solid var(--border-color); margin-bottom: 40px; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+
+        .question-text { font-size: 1.5rem; font-weight: 700; margin-bottom: 30px; line-height: 1.4; }
+        
+        .input-area { margin-bottom: 30px; }
+        input[type="text"] {
+            width: 100%; padding: 18px; font-size: 1.1rem;
+            border: 2px solid var(--border-color); outline: none; box-sizing: border-box; border-radius: 0;
+        }
+        input[type="text"]:focus { border-color: var(--primary-dark); }
+
+        .options-grid { display: grid; gap: 15px; }
+        .option-btn {
+            width: 100%; padding: 18px 24px; text-align: left; background: var(--card-bg);
+            border: 2px solid var(--border-color); font-size: 1rem; font-weight: 600; border-radius: 0;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .option-btn:hover { background: #f0f0f0; }
+        .option-btn.selected { background: #e0e0e0; } /* Seçildiğinde gri */
+        
+        /* Sonuç Renkleri */
+        .option-btn.correct { background: var(--success-bg); color: var(--success-text); border-color: var(--success-bg); }
+        .option-btn.wrong { background: var(--error-bg); color: var(--error-text); border-color: var(--error-bg); }
+
+        .action-area {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 40px; border-top: 2px solid var(--border-color); padding-top: 20px;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 14px 24px; border: 2px solid var(--border-color); font-weight: 600; border-radius: 0;
+            font-size: 1rem; cursor: pointer; background-color: var(--card-bg); min-width: 100px;
+        }
+        .btn:hover { background-color: #f0f0f0; }
+        .btn-primary { background: var(--primary); color: #ffffff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: #e0e0e0; }
+
+        .feedback-box {
+            margin-top: 20px; padding: 20px; border: 2px solid var(--border-color); border-radius: 0;
+            font-size: 1rem; display: none; line-height: 1.6; font-weight: 600;
+        }
+        .feedback-success { background: var(--success-bg); color: var(--success-text); border-color: var(--success-bg); }
+        .feedback-error { background: var(--error-bg); color: var(--error-text); border-color: var(--error-bg); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header id="main-header">
+        <h1>Law Final Exam Simulator</h1>
+        <p class="subtitle">Mixed Topics &bull; Dr. Rabia Bovkır's Format &bull; 150 Questions</p>
+    </header>
+
+    <div id="menu-area">
+        <p style="text-align: center; margin-bottom: 30px; font-weight: 600;">
+            The system has shuffled 150 questions. Each "Exam Trial" contains 15 random questions.
+        </p>
+        <div class="grid-menu" id="sets-container"></div>
+    </div>
+
+    <div id="quiz-interface">
+        <div class="progress-header">
+            <span id="quiz-title">Exam Trial 1</span>
+            <span id="q-counter">Question 1/15</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="p-bar"></div></div>
+
+        <div id="question-content"></div>
+        <div id="feedback" class="feedback-box"></div>
+
+        <div class="action-area">
+            <div style="display:flex; gap:10px;">
+                <button class="btn" onclick="goHome()">Exit</button>
+                <button id="prev-btn" class="btn btn-secondary" style="display:none;" onclick="prevQuestion()">&larr; Prev</button>
+            </div>
+            
+            <div style="display:flex; gap:10px;">
+                <button id="check-btn" class="btn btn-primary" onclick="checkAnswer()">Check Answer</button>
+                <button id="next-btn" class="btn btn-primary" style="display:none;" onclick="nextQuestion()">Next &rarr;</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE (150 Questions) ---
+    const allQuestions = [
+        // SET 1
+        { t: 'text', q: "The most supreme norm in the hierarchy of norms is the __________.", a: "Constitution", h: "Anayasa" },
+        { t: 'tf', q: "Rules are valid for everyone in society, whereas Laws are only valid for specific groups.", a: "false", h: "Laws apply to everyone." },
+        { t: 'mc', q: "Which of the following is NOT a 'Primary Source' of law?", o: ["A) Laws", "B) International Agreements", "C) Doctrine", "D) Regulations"], a: 2, h: "Doctrine is auxiliary." },
+        { t: 'text', q: "List the four main legal systems applied in the world.", a: "Civil Law", h: "Civil, Common, Religious, Socialist" },
+        { t: 'text', q: "The response of the law to those who do not comply with the rules is called __________.", a: "Sanction", h: "Yaptırım" },
+        { t: 'mc', q: "Which sanction is an administrative (idari) sanction?", o: ["A) Imprisonment", "B) Compensation", "C) Fines", "D) Voidness"], a: 2 },
+        { t: 'tf', q: "In Public Law, the parties are equal.", a: "false", h: "State is superior." },
+        { t: 'text', q: "Name the 5 books of the Turkish Civil Code (TMK).", a: "Property", h: "Personal, Family, Inheritance, Property, Obligations" },
+        { t: 'text', q: "The set of rules supported by state power is called __________.", a: "Law", h: "Hukuk" },
+        { t: 'mc', q: "Which branch belongs to Private Law?", o: ["A) Tax Law", "B) Commercial Law", "C) Constitutional Law", "D) Criminal Law"], a: 1 },
+        { t: 'tf', q: "Presidential Decrees are higher than Laws in the hierarchy.", a: "false", h: "Laws > Decrees" },
+        { t: 'text', q: "What are the three purposes of law?", a: "Order", h: "Order, Standards, Rights" },
+        { t: 'text', q: "A legal rule that applies to everyone in the same situation is __________.", a: "General", h: "Genellik ilkesi" },
+        { t: 'mc', q: "Which is an 'Auxiliary Source'?", o: ["A) Customary Law", "B) Judicial Decisions", "C) Constitution", "D) Laws"], a: 1 },
+        { t: 'mc', q: "A judge is looking for a rule for a case. Which source must he follow FIRST?", o: ["A) Customary Law", "B) Primary Sources", "C) Doctrine", "D) Auxiliary Sources"], a: 1 },
+        // SET 2
+        { t: 'text', q: "Legal personality of a real person starts with __________.", a: "Live birth", h: "Sağ doğum" },
+        { t: 'tf', q: "Legal persons (Tüzel kişiler) consist of groups of people or assets for a purpose.", a: "true" },
+        { t: 'text', q: "A situation where a person's death is considered certain but the body is not found.", a: "Presumption of Death", h: "Ölüm Karinesi" },
+        { t: 'text', q: "For absence (gaiplik) due to 'long-term missing', the period is __________ years.", a: "5", h: "5 years" },
+        { t: 'mc', q: "Which is a requirement for 'Capacity to Act'?", o: ["A) Wealth", "B) Adulthood", "C) Gender", "D) Education"], a: 1 },
+        { t: 'tf', q: "A 14-year-old child accepts a gift that brings no liability (Rolex case). Is it valid?", a: "true", h: "Yes, limited incapacity allows pure benefits." },
+        { t: 'text', q: "Rights that can be asserted against everyone.", a: "Absolute Rights", h: "Mutlak Haklar" },
+        { t: 'mc', q: "Property Right is a/an __________ right.", o: ["A) Relative", "B) Absolute", "C) Personality", "D) Non-transferable"], a: 1 },
+        { t: 'tf', q: "Relative rights can only be asserted against a specific person.", a: "true" },
+        { t: 'text', q: "Mutlak haklar are divided into three: Real rights, Intellectual rights, and rights over __________.", a: "Persons", h: "Persons (Velayet/Vesayet)" },
+        { t: 'text', q: "What are the three conditions for Full Capacity?", a: "18", h: "18+, Distinction power, Not restricted" },
+        { t: 'mc', q: "A 5-year-old child's legal capacity status is:", o: ["A) Full Capacity", "B) Limited Capacity", "C) Full Incapacity", "D) Limited Incapacity"], a: 2 },
+        { t: 'tf', q: "Personality rights can be measured in money.", a: "false", h: "Moral rights." },
+        { t: 'text', q: "Rights that give direct authority over a 'thing' (eşya).", a: "Real Rights", h: "Ayni Haklar" },
+        { t: 'mc', q: "Which of these is a 'Relative Right'?", o: ["A) Property", "B) Receivable (Alacak)", "C) Custody", "D) Right to Life"], a: 1 },
+        // SET 3
+        { t: 'text', q: "The broadest real right over tangible goods is __________.", a: "Property", h: "Mülkiyet" },
+        { t: 'text', q: "Explain the '3R Rule' in property.", a: "Rights", h: "Rights, Responsibilities, Restrictions" },
+        { t: 'mc', q: "Property is not only 2D, it is 3D. What are these dimensions?", o: ["A) Length, width, depth", "B) Air-use, Surface, Underground", "C) Past, present, future"], a: 1 },
+        { t: 'tf', q: "Mining rights and water rights belong to the landowner in Turkey.", a: "false", h: "Belong to State." },
+        { t: 'text', q: "Ownership where shares are NOT determined and unanimous agreement is required.", a: "Joint", h: "Elbirliği" },
+        { t: 'mc', q: "Right of a co-owner to have priority to purchase a share being sold to a third party?", o: ["A) Right of way", "B) Pre-emption (Şufa)", "C) Usufruct", "D) Mortgage"], a: 1 },
+        { t: 'text', q: "De facto dominance over an object is called __________.", a: "Possession", h: "Zilyetlik" },
+        { t: 'text', q: "Name the two elements of Possession.", a: "Will", h: "De facto dominance & Will of possession" },
+        { t: 'mc', q: "Which is NOT a way of 'Gaining Ownership by Primarily' (Aslen)?", o: ["A) Expropriation", "B) Occupation", "C) Sale", "D) Inheritance"], a: 2, h: "Sale is Conveying (Devren)" },
+        { t: 'tf', q: "A thief is the owner of the stolen car but not the possessor.", a: "false", h: "Thief is possessor (malicious)." },
+        { t: 'text', q: "Gaining ownership by keeping unregistered property for 20 years uninterrupted.", a: "Extraordinary Timeout", h: "Olağanüstü Zaman Aşımı" },
+        { t: 'mc', q: "Ownership where each partner has a specified mathematical share (e.g., 1/4).", o: ["A) Joint", "B) Shared (Paylı)", "C) Individual", "D) Condominium"], a: 1 },
+        { t: 'text', q: "The most important reason to restrict property rights is __________.", a: "Public Interest", h: "Kamu Yararı" },
+        { t: 'tf', q: "Even if your phone is stolen, your legal possession continues if your will remains.", a: "true" },
+        { t: 'text', q: "What are the three types of limited real rights?", a: "Easement", h: "Easement, Real Burden, Mortgage" },
+        // SET 4
+        { t: 'text', q: "Registers kept by the state to show rights on immovable properties are called __________.", a: "Land Registry", h: "Tapu Sicili" },
+        { t: 'mc', q: "Which color deed is given for independent sections like apartments?", o: ["A) Blue", "B) Red", "C) Green", "D) Yellow"], a: 1 },
+        { t: 'text', q: "The book that determines the priority (rank) of real rights registered.", a: "Journal Book", h: "Yevmiye Defteri" },
+        { t: 'text', q: "List the three main registers (Ana Kayıtlar).", a: "Land Registry", h: "Land Registry, Condominium Reg, Journal Book" },
+        { t: 'tf', q: "An official deed (Official Bill) is one of the main registers.", a: "true" },
+        { t: 'text', q: "A separate page is opened for each __________ in the land registry system.", a: "Immovable", h: "Taşınmaz" },
+        { t: 'mc', q: "Which of the following is an 'Auxiliary Register'?", o: ["A) Journal Book", "B) Owners Registry (Karteks)", "C) Condominium Register", "D) Land Registry"], a: 1 },
+        { t: 'text', q: "The register used to check if a power of attorney is still valid.", a: "Dismissals", h: "Aziller Sicili" },
+        { t: 'text', q: "What info is found on a 'Land Registry Page'?", a: "Ownership", h: "Ownership, Easements, Mortgages" },
+        { t: 'mc', q: "Which official document is prepared by an architect and signed by the municipality?", o: ["A) Official Bill", "B) Plan", "C) Court Decision", "D) Journal"], a: 1 },
+        { t: 'tf', q: "Erasures or deletions are allowed in the land registry if corrected quickly.", a: "false" },
+        { t: 'text', q: "The alphabetical index based on owners' names is called __________.", a: "Karteks", h: "Owners Registry" },
+        { t: 'text', q: "The book used to explain reasons for correcting registration errors.", a: "Correction", h: "Düzeltmeler Sicili" },
+        { t: 'mc', q: "Which transaction is done on the land registry?", o: ["A) Compensation", "B) Registration (Tescil)", "C) Fines", "D) Marriage"], a: 1 },
+        { t: 'text', q: "A buys house at 10:00. B applies for mortgage at 10:15. Who is first?", a: "A", h: "First recorded in Journal Book wins." },
+        // SET 5
+        { t: 'text', q: "Condominium Law Number is __________.", a: "634", h: "KMK No" },
+        { t: 'text', q: "The entire property subject to floor ownership is called __________.", a: "Main-property", h: "Anataşınmaz" },
+        { t: 'mc', q: "Which document is the 'internal constitution' of the building?", o: ["A) Occupancy permit", "B) Site plan", "C) Management Plan", "D) List"], a: 2 },
+        { t: 'tf', q: "Condominium ownership can be established on wooden structures.", a: "false", h: "Must be Masonry/Kargir" },
+        { t: 'text', q: "Explain 'Goodwill (Şerefiye) Adjustment'.", a: "Value", h: "Balancing unit values with cash." },
+        { t: 'mc', q: "At least what percentage of units must be completed to establish condominium ownership?", o: ["A) 20%", "B) 40%", "C) 60%", "D) 100%"], a: 3 },
+        { t: 'text', q: "The municipal document showing the building is ready for use is __________.", a: "Occupancy", h: "İskan" },
+        { t: 'text', q: "Areas like corridors, gardens, and roofs are called __________.", a: "Common Areas", h: "Ortak Yerler" },
+        { t: 'mc', q: "Which register is closed when a building is converted to condominium ownership?", o: ["A) Condominium Register", "B) Land Registry (Main page)", "C) Aziller", "D) Journal"], a: 1 },
+        { t: 'text', q: "Name documents needed for condominium ownership.", a: "Plan", h: "Project, Management Plan, List, Occupancy" },
+        { t: 'tf', q: "Land shares are determined based on each unit's mathematical size only.", a: "false", h: "Based on value/location/view." },
+        { t: 'text', q: "The right on a building under construction is called __________.", a: "Floor-easement", h: "Kat İrtifakı" },
+        { t: 'mc', q: "Who signs the unit allocation list?", o: ["A) Only the Mayor", "B) All landowners", "C) Only the notary", "D) Only the architect"], a: 1 },
+        { t: 'text', q: "Areas directly assigned to a unit but outside of it (e.g., cellar).", a: "Annex", h: "Eklenti" },
+        { t: 'text', q: "A building is demolished by an earthquake. What happens to the owners' rights?", a: "Land shares", h: "Land shares remain." },
+        // SET 6
+        { t: 'text', q: "The person whose estate is transferred to heirs after death.", a: "Decedent", h: "Muris" },
+        { t: 'text', q: "The total patrimony (assets + debts) at the moment of death is called __________.", a: "Estate", h: "Tereke" },
+        { t: 'mc', q: "Which inheritance system does the Turkish Civil Code adopt?", o: ["A) Class", "B) Individual", "C) Parental (Zümre)", "D) Randomized"], a: 2 },
+        { t: 'text', q: "Who belongs to the 1st Zümre?", a: "Children", h: "Descendants" },
+        { t: 'tf', q: "If there are heirs in the 1st zümre, the 2nd zümre receives nothing.", a: "true", h: "True." },
+        { t: 'text', q: "What does a 'Triangle' represent in an inheritance scheme?", a: "Spouse", h: "Eş" },
+        { t: 'mc', q: "Which of the following is not a legal heir?", o: ["A) Blood relatives", "B) Adoption", "C) State", "D) Step-children"], a: 3 },
+        { t: 'text', q: "Heirs appointed by the decedent's will are called __________ heirs.", a: "Appointed", h: "Atanmış" },
+        { t: 'text', q: "A legal system where heirs are divided into 4 groups.", a: "Parental", h: "Zümre System" },
+        { t: 'mc', q: "Who is in the 2nd Zümre?", o: ["A) Uncles", "B) Grandparents", "C) Parents and siblings", "D) Children"], a: 2 },
+        { t: 'text', q: "How is the estate shared among blood heirs within the same zümre?", a: "Equally", h: "Eşit" },
+        { t: 'tf', q: "If an heir dies before the decedent, their share goes to the state.", a: "false", h: "Goes to their descendants." },
+        { t: 'text', q: "Children who are not legally recognized (dictated) __________ inherit from the father.", a: "Cannot", h: "Cannot" },
+        { t: 'text', q: "The document obtained from a notary to prove one is an heir.", a: "Certificate", h: "Mirasçılık Belgesi" },
+        { t: 'mc', q: "3rd Zümre includes:", o: ["A) Parents", "B) Grandparents & their descendants", "C) Children", "D) The State"], a: 1 },
+        // SET 7
+        { t: 'text', q: "Last wishes of a person to take effect after death.", a: "Testamentary", h: "Ölüme Bağlı Tasarruf" },
+        { t: 'mc', q: "What is the minimum age to make a Will?", o: ["A) 12", "B) 15", "C) 18", "D) 21"], a: 1 },
+        { t: 'text', q: "Name the two main forms of a written Will.", a: "Handwritten", h: "Handwritten & Official" },
+        { t: 'text', q: "A handwritten will must include the year, month, day, and __________.", a: "Signature", h: "İmza" },
+        { t: 'tf', q: "An oral will can be made whenever a person feels like it.", a: "false", h: "Only emergencies." },
+        { t: 'mc', q: "What is the minimum age for an Inheritance Contract?", o: ["A) 15", "B) 16", "C) 18", "D) 20"], a: 2 },
+        { t: 'text', q: "A type of will made before a judge or notary with two witnesses.", a: "Official Will", h: "Resmi Vasiyet" },
+        { t: 'text', q: "List three ways a will can be cancelled (revoked).", a: "New will", h: "New will, destroying, selling property" },
+        { t: 'tf', q: "An inheritance contract is a unilateral (one-sided) act.", a: "false", h: "It is bilateral." },
+        { t: 'mc', q: "Which is a reason for cancellation of a will?", o: ["A) Selling property", "B) Pressure or threats", "C) Having 5 children", "D) Being rich"], a: 1 },
+        { t: 'text', q: "A will is a __________ act and can be unilaterally revoked.", a: "Unilateral", h: "One-sided" },
+        { t: 'text', q: "What is the form requirement for an inheritance contract?", a: "Official", h: "Notary/Judge" },
+        { t: 'tf', q: "In an official will, the testator must sign the document.", a: "true", h: "True." },
+        { t: 'text', q: "The legal lawsuit to reduce inheritance parts if reserved shares are violated.", a: "Tenkis", h: "Reduction Lawsuit" },
+        { t: 'text', q: "A 16-year-old boy writes a will by hand and signs it. Is it valid?", a: "Yes", h: "Yes (15+ age)." },
+        // SET 8
+        { t: 'text', q: "The part of the estate that a testator cannot touch with a will.", a: "Reserved share", h: "Saklı Pay" },
+        { t: 'mc', q: "What is the reserved share of descendants (children)?", o: ["A) 1/4", "B) 1/2 of legal share", "C) 1/8", "D) All"], a: 1 },
+        { t: 'text', q: "Reserved share of parents is __________ of their legal share.", a: "1/4", h: "One fourth" },
+        { t: 'text', q: "Man dies with $1000, 4 children. Reserved share of ONE child?", a: "125", h: "Legal: 250, Reserved: 125" },
+        { t: 'mc', q: "What is the reserved share of siblings?", o: ["A) 1/2", "B) 1/4", "C) 1/8 of legal share", "D) 3/4"], a: 2 },
+        { t: 'tf', q: "If the spouse inherits with descendants, the reserved share = full legal share.", a: "true", h: "True." },
+        { t: 'text', q: "Who are the heirs with reserved shares?", a: "Spouse", h: "Descendants, parents, siblings, spouse" },
+        { t: 'text', q: "If the spouse inherits with the 3rd zümre, the reserved share is __________ of the legal share.", a: "3/4", h: "Three fourths" },
+        { t: 'mc', q: "If there are no close heirs (reserved share heirs), the testator can dispose of:", o: ["A) Half", "B) None", "C) All of his property", "D) 1/4"], a: 2 },
+        { t: 'text', q: "Onur leaves 80k. Single. Parents alive. Reserved share for EACH parent?", a: "10000", h: "Legal 40k. Reserved 1/4 = 10k." },
+        { t: 'tf', q: "The testator can freely dispose of the part of the estate that is not reserved share.", a: "true", h: "True." },
+        { t: 'text', q: "The portion of the estate the testator can freely give away.", a: "Disposable", h: "Tasarruf Edilebilir Kısım" },
+        { t: 'mc', q: "If the spouse is the sole heir, the reserved share is:", o: ["A) 1/2", "B) 1/4", "C) 3/4 of legal share", "D) All"], a: 2 },
+        { t: 'text', q: "Reserved share for 2 children if total estate is 120k (Spouse died).", a: "30000", h: "Legal 60k. Reserved 30k each." },
+        { t: 'text', q: "Fatma leaves 90k. Husband + Daughter. Husband's reserved share?", a: "45000", h: "Spouse gets full legal share (1/4) as reserved." },
+        // SET 9
+        { t: 'text', q: "A situation where a person is declared legally missing.", a: "Absence", h: "Gaiplik" },
+        { t: 'text', q: "In absence, heirs must provide a __________ to receive the inheritance.", a: "Guarantee", h: "Teminat" },
+        { t: 'mc', q: "Guarantee period for a person disappeared in 'life-threatening situation':", o: ["A) 1 year", "B) 5 years", "C) 15 years", "D) 100 years"], a: 1 },
+        { t: 'tf', q: "For 'long-term missing', the guarantee period is 15 years.", a: "true", h: "True." },
+        { t: 'text', q: "When does the guarantee period for absence definitely end?", a: "100", h: "When missing person reaches 100 years." },
+        { t: 'text', q: "The act of refusing the inheritance, especially if debts are high.", a: "Disclaimer", h: "Reddi Miras" },
+        { t: 'mc', q: "What is the time limit to refuse inheritance?", o: ["A) 1 month", "B) 3 months", "C) 6 months", "D) 1 year"], a: 1 },
+        { t: 'tf', q: "If a legal heir refuses inheritance, it's treated as if they died before the inheritor.", a: "true", h: "True." },
+        { t: 'text', q: "When a person dies, all heirs become __________ owners of the estate.", a: "Joint", h: "Elbirliği" },
+        { t: 'mc', q: "To share or sell a house left in inheritance, what is needed?", o: ["A) Eldest son", "B) Consent of all heirs", "C) Municipal order"], a: 1 },
+        { t: 'text', q: "Removing an heir with a reserved share from inheritance due to misconduct.", a: "Disinheritance", h: "Mirasçılıktan Çıkarma" },
+        { t: 'text', q: "Give two reasons for disinheritance.", a: "Crime", h: "Crime against testator or family duties." },
+        { t: 'tf', q: "A disinherited heir can still file a tenkis lawsuit.", a: "false", h: "False." },
+        { t: 'mc', q: "If a disinherited heir has descendants, who gets their share?", o: ["A) The state", "B) Their descendants", "C) Other heirs"], a: 1 },
+        { t: 'text', q: "A missing person returns after 10 years. What happens to the inheritance?", a: "Return", h: "Heirs must return it." },
+        // SET 10
+        { t: 'mc', q: "Which is not one of the dimensions of property?", o: ["A) Air-use", "B) Surface", "C) Road-side", "D) Underground"], a: 2 },
+        { t: 'text', q: "Correcting mistakes in the land registry without the fault of the person.", a: "Correction", h: "Düzeltme" },
+        { t: 'text', q: "Arsa payları differences equalized in cash is known as __________.", a: "Goodwill", h: "Şerefiye" },
+        { t: 'tf', q: "Possession is a legal situation while Ownership is a factual situation.", a: "false", h: "Opposite." },
+        { t: 'text', q: "Name the two auxiliary registers.", a: "Karteks", h: "Karteks, Aziller, Düzeltmeler" },
+        { t: 'mc', q: "Which is not one of the 3Rs?", o: ["A) Rights", "B) Records", "C) Responsibilities", "D) Restrictions"], a: 1 },
+        { t: 'text', q: "Inheritance that comes from the decedent's own will.", a: "Voluntary", h: "İradi Mirasçılık" },
+        { t: 'text', q: "Mustafa leaves 4 Million TL. Wife + 3 kids. Wife's share?", a: "1 Million", h: "1/4 share." },
+        { t: 'tf', q: "Inheritance Law is regulated under the Turkish Civil Code.", a: "true", h: "True." },
+        { t: 'text', q: "What are 'Common Areas'? Give two examples.", a: "Roof", h: "Roof, stairs, garden." },
+        { t: 'mc', q: "Who is in the 1st Zümre?", o: ["A) Parents", "B) Descendants", "C) Siblings", "D) State"], a: 1 },
+        { t: 'text', q: "If the debts are higher than the assets, an heir can __________ the inheritance.", a: "Refuse", h: "Reddetmek" },
+        { t: 'tf', q: "To be an heir as a füru, natural link is enough; legal ties are not necessary.", a: "false", h: "Legal tie required." },
+        { t: 'text', q: "A book used to record transactions in the order of date and hour immediately.", a: "Journal", h: "Yevmiye" },
+        { t: 'text', q: "Dilek dies single. Parents dead. Aunt + 2 cousins alive. Who inherits?", a: "Aunt", h: "Aunt and cousins (3rd zümre)." }
+    ];
+
+    let examSets = [];
+    let currentSetIndex = 0;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedOption = null;
+    let userState = []; // Track answers
+    let currentQuestionChecked = false; // Flag to prevent multiple checks
+
+    window.onload = function() {
+        initGame();
+
+        // --- ENTER KEY LOGIC (FIXED) ---
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); // Stop any default button clicks
+
+                // If not checked yet, CHECK IT
+                if (!currentQuestionChecked) {
+                    checkAnswer();
+                } 
+                // If checked, GO TO NEXT
+                else {
+                    nextQuestion();
+                }
+            }
+        });
+    };
+
+    function initGame() {
+        const shuffled = [...allQuestions].sort(() => 0.5 - Math.random());
+        examSets = [];
+        for(let i=0; i<10; i++) examSets.push(shuffled.slice(i*15, (i+1)*15));
+
+        const container = document.getElementById('sets-container');
+        container.innerHTML = '';
+        examSets.forEach((set, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'exam-card';
+            btn.innerHTML = `<h3>Exam Trial ${idx + 1}</h3><span>15 Questions</span><span style="background: #e0e0e0; margin-top:5px; border: 1px solid var(--border-color); font-weight: 600;">Mixed Topics</span>`;
+            btn.onclick = () => startExam(idx);
+            container.appendChild(btn);
+        });
+    }
+
+    function startExam(setIndex) {
+        currentSetIndex = setIndex;
+        currentQuestionIndex = 0;
+        score = 0;
+        userState = new Array(15).fill(null).map(() => ({ answered: false, correct: false, userVal: null }));
+        
+        document.getElementById('menu-area').style.display = 'none';
+        document.getElementById('quiz-interface').style.display = 'block';
+        document.getElementById('quiz-title').innerText = `Exam Trial ${setIndex + 1}`;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = examSets[currentSetIndex][currentQuestionIndex];
+        const state = userState[currentQuestionIndex];
+        const container = document.getElementById('question-content');
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const checkBtn = document.getElementById('check-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const counter = document.getElementById('q-counter');
+
+        // Reset
+        feedback.style.display = 'none';
+        feedback.className = 'feedback-box';
+        nextBtn.style.display = 'none';
+        checkBtn.style.display = 'inline-block';
+        checkBtn.disabled = false;
+        selectedOption = null;
+        currentQuestionChecked = false;
+        prevBtn.style.display = currentQuestionIndex > 0 ? 'inline-block' : 'none';
+
+        // Update Progress
+        const pct = (currentQuestionIndex / 15) * 100;
+        document.getElementById('p-bar').style.width = pct + '%';
+        counter.innerText = `Question ${currentQuestionIndex + 1}/15`;
+
+        let html = `<div class="question-text">${q.q}</div>`;
+
+        if (q.t === 'mc') {
+            html += `<div class="options-grid">`;
+            q.o.forEach((opt, idx) => {
+                html += `<button class="option-btn" id="opt-${idx}" onclick="selectOption(this, ${idx})">${opt}</button>`;
+            });
+            html += `</div>`;
+        } else if (q.t === 'tf') {
+            html += `<div class="options-grid">
+                <button class="option-btn" id="opt-true" onclick="selectOption(this, 'true')">TRUE</button>
+                <button class="option-btn" id="opt-false" onclick="selectOption(this, 'false')">FALSE</button>
+            </div>`;
+        } else {
+            html += `<div class="input-area">
+                <input type="text" id="text-input" placeholder="Type your answer here..." autocomplete="off">
+            </div>`;
+        }
+        container.innerHTML = html;
+
+        // Restore State if previously answered
+        if (state.answered) {
+            checkBtn.style.display = 'none';
+            nextBtn.style.display = 'inline-block';
+            currentQuestionChecked = true;
+            
+            if (q.t === 'text') {
+                const input = document.getElementById('text-input');
+                input.value = state.userVal;
+                input.disabled = true;
+                if (state.correct) input.style.borderColor = "var(--success-bg)";
+                else input.style.borderColor = "var(--error-bg)";
+            } else {
+                let btnId = q.t === 'mc' ? `opt-${state.userVal}` : `opt-${state.userVal}`;
+                let btn = document.getElementById(btnId);
+                if(btn) {
+                    if (state.correct) {
+                        btn.classList.add('correct');
+                    } else {
+                        btn.classList.add('wrong');
+                    }
+                }
+                document.querySelectorAll('.option-btn').forEach(b => b.style.pointerEvents = 'none');
+            }
+            showFeedback(state.correct, q);
+        } else {
+            if (q.t === 'text') document.getElementById('text-input').focus();
+        }
+    }
+
+    function selectOption(btn, val) {
+        if(currentQuestionChecked) return;
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedOption = val;
+    }
+
+    function checkAnswer() {
+        if(currentQuestionChecked) return; // Prevent double checking
+
+        const q = examSets[currentSetIndex][currentQuestionIndex];
+        let isCorrect = false;
+        let userVal = null;
+
+        if (q.t === 'text') {
+            const input = document.getElementById('text-input');
+            if(!input) return;
+            userVal = input.value.trim();
+            if(!userVal) return;
+            const lowerVal = userVal.toLowerCase();
+            if(lowerVal.length > 1 && q.a.toLowerCase().includes(lowerVal)) isCorrect = true;
+            if(lowerVal === q.a.toLowerCase()) isCorrect = true;
+        } else {
+            if (selectedOption === null) return;
+            userVal = selectedOption;
+            if (String(selectedOption) === String(q.a)) isCorrect = true;
+        }
+
+        // Save State
+        userState[currentQuestionIndex] = { answered: true, correct: isCorrect, userVal: userVal };
+        if (isCorrect) score++;
+
+        // Update Flag
+        currentQuestionChecked = true;
+
+        // UI Update
+        const checkBtn = document.getElementById('check-btn');
+        const nextBtn = document.getElementById('next-btn');
+        checkBtn.style.display = 'none';
+        nextBtn.style.display = 'inline-block';
+
+        if (q.t === 'text') {
+            const input = document.getElementById('text-input');
+            input.disabled = true;
+            if(isCorrect) input.style.borderColor = "var(--success-bg)";
+            else input.style.borderColor = "var(--error-bg)";
+        } else {
+            let btn = document.querySelector('.selected');
+            if(isCorrect) btn.classList.add('correct');
+            else btn.classList.add('wrong');
+            document.querySelectorAll('.option-btn').forEach(b => b.style.pointerEvents = 'none');
+        }
+
+        showFeedback(isCorrect, q);
+    }
+
+    function showFeedback(isCorrect, q) {
+        const feedback = document.getElementById('feedback');
+        feedback.style.display = 'block';
+        let correctAnswerText = q.a;
+        if (q.t === 'mc') correctAnswerText = q.o[q.a];
+
+        if (isCorrect) {
+            feedback.innerHTML = `<strong>Correct!</strong> <br> ${q.h ? 'Note: ' + q.h : ''}`;
+            feedback.className = 'feedback-box feedback-success';
+        } else {
+            feedback.innerHTML = `<strong>Incorrect.</strong> <br> Correct Answer: <strong>${correctAnswerText}</strong> <br> ${q.h ? 'Hint: ' + q.h : ''}`;
+            feedback.className = 'feedback-box feedback-error';
+        }
+    }
+
+    function nextQuestion() {
+        if (currentQuestionIndex < 14) {
+            currentQuestionIndex++;
+            showQuestion();
+        } else {
+            finishExam();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            showQuestion();
+        }
+    }
+
+    function finishExam() {
+        score = userState.filter(s => s && s.correct).length;
+        const container = document.getElementById('question-content');
+        document.getElementById('check-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('prev-btn').style.display = 'none';
+        document.getElementById('feedback').style.display = 'none';
+        
+        let msg = score > 12 ? "Excellent!" : (score > 9 ? "Good Job!" : "Keep Studying!");
+        
+        container.innerHTML = `
+            <div style="text-align:center; padding: 40px;">
+                <h2 style="font-size:3rem; margin:0; font-weight: 800;">${score} / 15</h2>
+                <h3 style="margin:10px 0 30px 0; font-weight: 600;">Correct Answers</h3>
+                <p style="font-size:1.2rem; margin-bottom:30px; font-weight: 600;">${msg}</p>
+                <button class="btn btn-primary" onclick="goHome()">Back to Menu</button>
+            </div>
+        `;
+    }
+
+    function goHome() {
+        document.getElementById('quiz-interface').style.display = 'none';
+        document.getElementById('menu-area').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
